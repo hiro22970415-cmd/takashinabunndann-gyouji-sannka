@@ -84,7 +84,7 @@
     font-weight: bold;
     background: #fff;
     color: var(--text);
-    max-width: 210px;
+    max-width: 230px;
   }
 
   .btn-header {
@@ -145,7 +145,7 @@
 
   .event-form-grid {
     display: grid;
-    grid-template-columns: 1.1fr 2fr 1fr;
+    grid-template-columns: 1.1fr 1.6fr 1.3fr 1fr;
     gap: 8px;
   }
 
@@ -698,7 +698,7 @@
 <div id="syncStatusBar" class="sync-bar">クラウド同期: 待機中</div>
 
 <div class="container">
-  <!-- 行事の基本情報（日時・行事名・参加費） -->
+  <!-- 行事の基本情報（日時・行事名・場所・参加費） -->
   <div class="event-info-card">
     <div class="event-info-header">
       <span class="event-info-title">📋 選択中の行事内容（直接編集可）</span>
@@ -712,6 +712,10 @@
       <div class="form-group">
         <label for="eventNameInput">行事の名称</label>
         <input type="text" id="eventNameInput" placeholder="例：夏季訓練・懇親会" oninput="updateEventMeta()">
+      </div>
+      <div class="form-group">
+        <label for="eventPlaceInput">場所</label>
+        <input type="text" id="eventPlaceInput" placeholder="例：〇〇会館・分団詰所" oninput="updateEventMeta()">
       </div>
       <div class="form-group">
         <label for="eventFeeInput">参加費（団員1人あたり・円）</label>
@@ -779,11 +783,13 @@
 <div id="newEventModal" class="modal-backdrop">
   <div class="modal">
     <h2>📅 新しい行事の作成</h2>
-    <p>行事の日時・名称・参加費を入力してください（後から変更もできます）。</p>
+    <p>行事の日時・名称・場所・参加費を入力してください（後から変更もできます）。</p>
     <label for="newEventDate">日時（カレンダーから選択 または 手入力）</label>
     <input type="date" id="newEventDate">
     <label for="newEventName">行事の名称</label>
     <input type="text" id="newEventName" placeholder="例：年末夜警 慰労会" onkeypress="if(event.key==='Enter') createNewEvent()">
+    <label for="newEventPlace">場所</label>
+    <input type="text" id="newEventPlace" placeholder="例：〇〇会館" onkeypress="if(event.key==='Enter') createNewEvent()">
     <label for="newEventFee">参加費（円）※無料の場合は 0</label>
     <input type="number" id="newEventFee" min="0" step="100" value="3000" onkeypress="if(event.key==='Enter') createNewEvent()">
     <div class="modal-actions">
@@ -832,14 +838,22 @@
     return `${yyyy}-${mm}-${dd}`;
   }
 
-  function createDefaultEvent(dateStr = getTodayStr(), name = '定例行事', fee = 3000, members = []) {
+  function createDefaultEvent(dateStr = getTodayStr(), name = '定例行事', place = '', fee = 3000, members = []) {
     return {
       id: 'ev_' + Date.now() + '_' + Math.floor(Math.random() * 1000),
       date: dateStr,
       name: name,
+      place: place,
       fee: Number(fee) || 0,
       members: members
     };
+  }
+
+  function formatEventOptionLabel(ev) {
+    const datePrefix = ev.date ? `${ev.date} ` : '';
+    const title = (ev.name || '').trim() || '（名称未設定）';
+    const placeSuffix = (ev.place || '').trim() ? `（${ev.place.trim()}）` : '';
+    return `${datePrefix}${title}${placeSuffix}`;
   }
 
   function loadStore() {
@@ -854,7 +868,7 @@
         console.error(e);
       }
     }
-    const initialEvent = createDefaultEvent(getTodayStr(), '定例行事', 3000, []);
+    const initialEvent = createDefaultEvent(getTodayStr(), '定例行事', '', 3000, []);
     return {
       currentEventId: initialEvent.id,
       events: [initialEvent],
@@ -874,7 +888,7 @@
     let ev = store.events.find(e => e.id === store.currentEventId);
     if (!ev) {
       if (store.events.length === 0) {
-        ev = createDefaultEvent(getTodayStr(), '定例行事', 3000, []);
+        ev = createDefaultEvent(getTodayStr(), '定例行事', '', 3000, []);
         store.events.push(ev);
       } else {
         ev = store.events[0];
@@ -891,9 +905,7 @@
     store.events.forEach(ev => {
       const opt = document.createElement('option');
       opt.value = ev.id;
-      const datePrefix = ev.date ? `${ev.date} ` : '';
-      const title = ev.name || '（名称未設定）';
-      opt.textContent = `${datePrefix}${title}`;
+      opt.textContent = formatEventOptionLabel(ev);
       select.appendChild(opt);
     });
 
@@ -906,6 +918,7 @@
     const ev = getCurrentEvent();
     document.getElementById('eventDateInput').value = ev.date || '';
     document.getElementById('eventNameInput').value = ev.name || '';
+    document.getElementById('eventPlaceInput').value = ev.place || '';
     document.getElementById('eventFeeInput').value = ev.fee !== undefined ? ev.fee : 0;
   }
 
@@ -920,15 +933,14 @@
     const ev = getCurrentEvent();
     ev.date = document.getElementById('eventDateInput').value;
     ev.name = document.getElementById('eventNameInput').value;
+    ev.place = document.getElementById('eventPlaceInput').value;
     const feeVal = Number(document.getElementById('eventFeeInput').value);
     ev.fee = Number.isNaN(feeVal) || feeVal < 0 ? 0 : feeVal;
 
     const select = document.getElementById('eventSelect');
     const opt = Array.from(select.options).find(o => o.value === ev.id);
     if (opt) {
-      const datePrefix = ev.date ? `${ev.date} ` : '';
-      const title = ev.name.trim() || '（名称未設定）';
-      opt.textContent = `${datePrefix}${title}`;
+      opt.textContent = formatEventOptionLabel(ev);
     }
 
     saveStore();
@@ -938,6 +950,7 @@
   function openNewEventModal() {
     document.getElementById('newEventDate').value = getTodayStr();
     document.getElementById('newEventName').value = '';
+    document.getElementById('newEventPlace').value = '';
     document.getElementById('newEventFee').value = '3000';
     document.getElementById('newEventModal').classList.add('open');
     document.getElementById('newEventName').focus();
@@ -950,6 +963,7 @@
   function createNewEvent() {
     const dateVal = document.getElementById('newEventDate').value;
     const nameVal = document.getElementById('newEventName').value.trim() || '新規行事';
+    const placeVal = document.getElementById('newEventPlace').value.trim();
     const feeVal = Math.max(0, Number(document.getElementById('newEventFee').value) || 0);
 
     const prevEv = getCurrentEvent();
@@ -968,7 +982,7 @@
       }
     }
 
-    const newEv = createDefaultEvent(dateVal, nameVal, feeVal, inheritedMembers);
+    const newEv = createDefaultEvent(dateVal, nameVal, placeVal, feeVal, inheritedMembers);
     store.events.unshift(newEv);
     store.currentEventId = newEv.id;
 
@@ -985,7 +999,7 @@
 
     store.events = store.events.filter(e => e.id !== ev.id);
     if (store.events.length === 0) {
-      const fallback = createDefaultEvent(getTodayStr(), '定例行事', 3000, []);
+      const fallback = createDefaultEvent(getTodayStr(), '定例行事', '', 3000, []);
       store.events.push(fallback);
     }
     store.currentEventId = store.events[0].id;
@@ -1044,7 +1058,6 @@
 
     m.role = newRole;
     if (newRole === 'guest') {
-      // 来賓は参加費ではなく寸志として計上するため、参加費の未収・徴収済みを解除
       m.paid = false;
       m.paidDate = '';
       if (m.gift === undefined || m.gift === null || Number(m.gift) < 0) {
