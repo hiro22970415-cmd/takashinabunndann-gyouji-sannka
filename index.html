@@ -218,6 +218,7 @@
     box-shadow: 0 1px 3px rgba(0,0,0,0.08);
     margin-bottom: 12px;
     display: flex;
+    flex-wrap: wrap;
     gap: 6px;
     width: 100%;
   }
@@ -233,13 +234,19 @@
     flex-shrink: 0;
   }
 
-  .add-box input {
-    flex: 1;
+  .add-box input[type="text"] {
+    flex: 1 1 160px;
     width: 100%;
     padding: 9px 10px;
     border: 1px solid var(--border);
     border-radius: 6px;
     font-size: 0.92rem;
+  }
+
+  .add-title-input {
+    flex: 1 1 180px;
+    border-color: #ce93d8 !important;
+    background: #fdf7ff;
   }
 
   /* フィルター＆検索バー */
@@ -318,7 +325,7 @@
     padding: 12px;
     box-shadow: 0 1px 3px rgba(0,0,0,0.08);
     display: grid;
-    grid-template-columns: 1.4fr 1.8fr 2.2fr auto;
+    grid-template-columns: 1.5fr 1.7fr 2.2fr auto;
     align-items: center;
     gap: 10px;
     border-left: 4px solid #ccc;
@@ -334,7 +341,7 @@
   .member-name-block {
     display: flex;
     flex-direction: column;
-    gap: 4px;
+    gap: 5px;
   }
 
   .member-name {
@@ -367,6 +374,41 @@
     background: #f3e5f5;
     border-color: var(--guest);
     color: var(--guest);
+  }
+
+  /* 来賓用 肩書入力欄 */
+  .guest-title-box {
+    display: flex;
+    align-items: center;
+    gap: 5px;
+    background: #faf4fc;
+    border: 1px solid #e1bee7;
+    border-radius: 6px;
+    padding: 4px 7px;
+    max-width: 280px;
+  }
+
+  .guest-title-label {
+    font-size: 0.7rem;
+    font-weight: 700;
+    color: var(--guest);
+    white-space: nowrap;
+  }
+
+  .guest-title-input {
+    width: 100%;
+    border: 1px solid #d1c4e9;
+    border-radius: 4px;
+    padding: 3px 6px;
+    font-size: 0.8rem;
+    background: #fff;
+    color: var(--text);
+    font-family: inherit;
+  }
+
+  .guest-title-input:focus {
+    outline: none;
+    border-color: var(--guest);
   }
 
   .badge {
@@ -629,6 +671,10 @@
       gap: 8px;
     }
 
+    .guest-title-box {
+      max-width: 100%;
+    }
+
     .summary-grid {
       grid-template-columns: 1fr;
       gap: 6px;
@@ -746,11 +792,12 @@
 
   <!-- 団員・来賓追加 -->
   <div class="add-box">
-    <select id="memberRoleSelect" class="role-select" aria-label="区分">
+    <select id="memberRoleSelect" class="role-select" aria-label="区分" onchange="toggleAddGuestTitle()">
       <option value="member">団員</option>
       <option value="guest">来賓</option>
     </select>
     <input type="text" id="memberNameInput" placeholder="氏名を入力（例：山田 太郎）" onkeypress="if(event.key==='Enter') addMember()">
+    <input type="text" id="guestTitleInput" class="add-title-input" placeholder="肩書を入力（例：〇〇市議会議員）" style="display:none;" onkeypress="if(event.key==='Enter') addMember()">
     <button class="btn btn-primary" onclick="addMember()">＋ 追加</button>
   </div>
 
@@ -765,7 +812,7 @@
       <button class="filter-btn" data-filter="absent" onclick="setFilter('absent')">欠席</button>
       <button class="filter-btn" data-filter="pending" onclick="setFilter('pending')">未定</button>
     </div>
-    <input type="text" id="searchInput" class="search-input" placeholder="🔍 名前で検索..." oninput="render()">
+    <input type="text" id="searchInput" class="search-input" placeholder="🔍 名前・肩書で検索..." oninput="render()">
   </div>
 
   <!-- メンバー一覧 -->
@@ -969,11 +1016,12 @@
     const prevEv = getCurrentEvent();
     let inheritedMembers = [];
     if (prevEv && prevEv.members.length > 0) {
-      if (confirm(`現在の行事の名簿（${prevEv.members.length}名・団員/来賓区分含む）を「未定・未収」の状態で引き継ぎますか？`)) {
+      if (confirm(`現在の行事の名簿（${prevEv.members.length}名・団員/来賓区分・肩書含む）を「未定・未収」の状態で引き継ぎますか？`)) {
         inheritedMembers = prevEv.members.map(m => ({
           id: Date.now() + Math.random(),
           name: m.name,
           role: m.role || 'member',
+          guestTitle: m.role === 'guest' ? (m.guestTitle || '') : '',
           status: 'pending',
           paid: false,
           paidDate: '',
@@ -1016,25 +1064,40 @@
     render();
   }
 
+  function toggleAddGuestTitle() {
+    const role = document.getElementById('memberRoleSelect').value;
+    const titleInput = document.getElementById('guestTitleInput');
+    if (role === 'guest') {
+      titleInput.style.display = 'block';
+    } else {
+      titleInput.style.display = 'none';
+      titleInput.value = '';
+    }
+  }
+
   function addMember() {
-    const input = document.getElementById('memberNameInput');
+    const nameInput = document.getElementById('memberNameInput');
     const roleSelect = document.getElementById('memberRoleSelect');
-    const name = input.value.trim();
+    const titleInput = document.getElementById('guestTitleInput');
+    const name = nameInput.value.trim();
     if (!name) return;
 
     const role = roleSelect.value || 'member';
+    const guestTitle = role === 'guest' ? titleInput.value.trim() : '';
     const ev = getCurrentEvent();
     ev.members.push({
       id: Date.now() + Math.random(),
       name: name,
       role: role, // 'member' | 'guest'
+      guestTitle: guestTitle,
       status: 'pending', // 'attend' | 'absent' | 'pending'
       paid: false,
       paidDate: '',
       gift: role === 'guest' ? DEFAULT_GUEST_GIFT : 0
     });
 
-    input.value = '';
+    nameInput.value = '';
+    titleInput.value = '';
     saveStore();
     render();
   }
@@ -1060,12 +1123,23 @@
     if (newRole === 'guest') {
       m.paid = false;
       m.paidDate = '';
+      if (m.guestTitle === undefined || m.guestTitle === null) {
+        m.guestTitle = '';
+      }
       if (m.gift === undefined || m.gift === null || Number(m.gift) < 0) {
         m.gift = DEFAULT_GUEST_GIFT;
       }
     }
     saveStore();
     render();
+  }
+
+  function updateGuestTitle(id, titleVal) {
+    const ev = getCurrentEvent();
+    const m = ev.members.find(item => item.id === id);
+    if (!m) return;
+    m.guestTitle = titleVal;
+    saveStore();
   }
 
   function setAttendance(id, status) {
@@ -1181,13 +1255,14 @@
     const filtered = members.filter(m => {
       const isGuest = m.role === 'guest';
       const giftVal = Number(m.gift) || 0;
+      const gTitle = (m.guestTitle || '').toLowerCase();
       if (currentFilter === 'attend' && m.status !== 'attend') return false;
       if (currentFilter === 'unpaid' && !(!isGuest && m.status === 'attend' && !m.paid)) return false;
       if (currentFilter === 'guest' && !isGuest) return false;
       if (currentFilter === 'gift' && giftVal <= 0) return false;
       if (currentFilter === 'absent' && m.status !== 'absent') return false;
       if (currentFilter === 'pending' && m.status !== 'pending') return false;
-      if (keyword && !m.name.toLowerCase().includes(keyword)) return false;
+      if (keyword && !m.name.toLowerCase().includes(keyword) && !(isGuest && gTitle.includes(keyword))) return false;
       return true;
     });
 
@@ -1199,6 +1274,7 @@
       listEl.innerHTML = filtered.map(m => {
         const isGuest = m.role === 'guest';
         const giftVal = Number(m.gift) || 0;
+        const guestTitleVal = m.guestTitle || '';
 
         let cardClass = 'st-pending';
         let badgeHtml = '<span class="badge badge-pending">未定</span>';
@@ -1215,6 +1291,13 @@
           cardClass += ' is-guest';
           badgeHtml += '<span class="badge badge-guest">来賓</span>';
         }
+
+        const guestTitleHtml = isGuest ? `
+          <div class="guest-title-box">
+            <span class="guest-title-label">肩書</span>
+            <input type="text" class="guest-title-input" placeholder="例：〇〇市議会議員" value="${escapeHtml(guestTitleVal)}" oninput="updateGuestTitle(${m.id}, this.value)">
+          </div>
+        ` : '';
 
         const isAbsent = m.status === 'absent';
         let feeHtml = '';
@@ -1256,6 +1339,7 @@
                 <button type="button" class="role-chip ${!isGuest ? 'active-member' : ''}" onclick="setRole(${m.id}, 'member')">団員</button>
                 <button type="button" class="role-chip ${isGuest ? 'active-guest' : ''}" onclick="setRole(${m.id}, 'guest')">来賓</button>
               </div>
+              ${guestTitleHtml}
             </div>
             <div class="attend-group">
               <button type="button" class="attend-btn ${m.status === 'attend' ? 'active-attend' : ''}" onclick="setAttendance(${m.id}, 'attend')">出席</button>
