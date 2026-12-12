@@ -1,0 +1,1253 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>消防団 行事出欠・参加費管理</title>
+<!-- Google Identity Services & API Client -->
+<script src="https://accounts.google.com/gsi/client" async defer></script>
+<script src="https://apis.google.com/js/api.js" async defer></script>
+<style>
+  :root {
+    --primary: #d32f2f;
+    --primary-dark: #9a0007;
+    --bg: #f4f6f8;
+    --card: #ffffff;
+    --text: #222222;
+    --muted: #666666;
+    --border: #dddddd;
+    --success: #2e7d32;
+    --warning: #ed6c02;
+    --info: #0288d1;
+  }
+
+  * {
+    box-sizing: border-box;
+    margin: 0;
+    padding: 0;
+    min-width: 0;
+  }
+
+  html, body {
+    width: 100%;
+    max-width: 100%;
+    overflow-x: hidden;
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Hiragino Kaku Gothic ProN", "Noto Sans JP", sans-serif;
+    background-color: var(--bg);
+    color: var(--text);
+    line-height: 1.45;
+    padding-bottom: 48px;
+  }
+
+  header {
+    background-color: var(--primary);
+    color: #fff;
+    padding: 10px 12px;
+    box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+    width: 100%;
+    max-width: 100%;
+  }
+
+  .header-inner {
+    max-width: 1000px;
+    width: 100%;
+    margin: 0 auto;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 8px;
+  }
+
+  h1 {
+    font-size: 1.15rem;
+    font-weight: 700;
+    line-height: 1.3;
+    max-width: 100%;
+  }
+
+  .header-controls {
+    display: flex;
+    align-items: center;
+    gap: 5px;
+    flex-wrap: wrap;
+    max-width: 100%;
+  }
+
+  .event-select {
+    padding: 4px 8px;
+    border-radius: 6px;
+    border: none;
+    font-size: 0.82rem;
+    font-weight: bold;
+    background: #fff;
+    color: var(--text);
+    max-width: 210px;
+  }
+
+  .btn-header {
+    background: rgba(255,255,255,0.2);
+    color: #fff;
+    border: 1px solid rgba(255,255,255,0.4);
+    padding: 4px 8px;
+    border-radius: 6px;
+    font-size: 0.75rem;
+    cursor: pointer;
+    font-weight: 600;
+    white-space: nowrap;
+  }
+  .btn-header:hover { background: rgba(255,255,255,0.3); }
+  .btn-sync-active { background: #fff; color: var(--primary); border-color: #fff; }
+
+  .sync-bar {
+    background: #e3f2fd;
+    color: #0d47a1;
+    font-size: 0.76rem;
+    padding: 5px 12px;
+    text-align: center;
+    border-bottom: 1px solid #bbdefb;
+    display: none;
+  }
+  .sync-bar.visible { display: block; }
+
+  .container {
+    max-width: 1000px;
+    width: 100%;
+    margin: 12px auto;
+    padding: 0 10px;
+  }
+
+  /* 行事情報入力パネル */
+  .event-info-card {
+    background: var(--card);
+    padding: 12px;
+    border-radius: 10px;
+    box-shadow: 0 1px 3px rgba(0,0,0,0.08);
+    margin-bottom: 12px;
+    border-top: 3px solid var(--primary);
+  }
+
+  .event-info-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 8px;
+    gap: 8px;
+  }
+
+  .event-info-title {
+    font-size: 0.84rem;
+    font-weight: 700;
+    color: var(--primary);
+  }
+
+  .event-form-grid {
+    display: grid;
+    grid-template-columns: 1.1fr 2fr 1fr;
+    gap: 8px;
+  }
+
+  .form-group {
+    display: flex;
+    flex-direction: column;
+    gap: 3px;
+  }
+
+  .form-group label {
+    font-size: 0.74rem;
+    font-weight: 600;
+    color: var(--muted);
+  }
+
+  .form-group input {
+    width: 100%;
+    padding: 7px 9px;
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    font-size: 0.88rem;
+    font-family: inherit;
+    background: #fff;
+  }
+
+  .form-group input:focus {
+    outline: none;
+    border-color: var(--primary);
+  }
+
+  /* サマリーカード */
+  .summary-grid {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 10px;
+    margin-bottom: 12px;
+  }
+
+  .summary-card {
+    background: var(--card);
+    padding: 12px;
+    border-radius: 10px;
+    box-shadow: 0 1px 3px rgba(0,0,0,0.08);
+    text-align: center;
+  }
+
+  .summary-label {
+    font-size: 0.78rem;
+    color: var(--muted);
+    margin-bottom: 3px;
+    white-space: nowrap;
+  }
+
+  .summary-value {
+    font-size: 1.15rem;
+    font-weight: 700;
+    white-space: nowrap;
+  }
+
+  .val-attend { color: var(--info); }
+  .val-collected { color: var(--success); }
+  .val-unpaid { color: var(--primary); }
+
+  /* 団員追加フォーム */
+  .add-box {
+    background: var(--card);
+    padding: 10px;
+    border-radius: 10px;
+    box-shadow: 0 1px 3px rgba(0,0,0,0.08);
+    margin-bottom: 12px;
+    display: flex;
+    gap: 8px;
+    width: 100%;
+  }
+
+  .add-box input {
+    flex: 1;
+    width: 100%;
+    padding: 9px 10px;
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    font-size: 0.92rem;
+  }
+
+  /* フィルター＆検索バー */
+  .filter-bar {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin-bottom: 12px;
+  }
+
+  .filter-tabs {
+    display: flex;
+    gap: 5px;
+    flex-wrap: wrap;
+    width: 100%;
+  }
+
+  .filter-btn {
+    flex: 1;
+    padding: 6px 4px;
+    border: 1px solid var(--border);
+    background: #fff;
+    border-radius: 16px;
+    font-size: 0.76rem;
+    cursor: pointer;
+    color: var(--muted);
+    font-weight: 600;
+    text-align: center;
+    white-space: nowrap;
+  }
+
+  .filter-btn.active {
+    background: var(--text);
+    color: #fff;
+    border-color: var(--text);
+  }
+
+  .search-input {
+    padding: 7px 12px;
+    border: 1px solid var(--border);
+    border-radius: 16px;
+    font-size: 0.85rem;
+    width: 100%;
+    background: #fff;
+  }
+
+  .btn {
+    padding: 9px 14px;
+    border: none;
+    border-radius: 6px;
+    font-size: 0.9rem;
+    font-weight: 600;
+    cursor: pointer;
+    transition: opacity 0.2s;
+    white-space: nowrap;
+  }
+
+  .btn:hover { opacity: 0.85; }
+  .btn-primary { background: var(--primary); color: #fff; }
+  .btn-outline { background: #fff; border: 1px solid var(--border); color: var(--text); font-size: 0.82rem; padding: 6px 10px; }
+  .btn-del { background: transparent; color: #888; border: 1px solid #ddd; padding: 3px 8px; font-size: 0.75rem; border-radius: 6px; cursor: pointer; }
+  .btn-del:hover { background: #ffebee; color: var(--primary); border-color: var(--primary); }
+
+  /* 団員リスト */
+  .member-list {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+  }
+
+  .member-card {
+    background: var(--card);
+    border-radius: 10px;
+    padding: 12px;
+    box-shadow: 0 1px 3px rgba(0,0,0,0.08);
+    display: grid;
+    grid-template-columns: 1.3fr 2.1fr 1.6fr auto;
+    align-items: center;
+    gap: 10px;
+    border-left: 4px solid #ccc;
+    width: 100%;
+  }
+
+  .member-card.st-attend-paid { border-left-color: var(--success); }
+  .member-card.st-attend-unpaid { border-left-color: var(--warning); }
+  .member-card.st-absent { border-left-color: #9e9e9e; opacity: 0.82; }
+  .member-card.st-pending { border-left-color: var(--info); }
+
+  .member-name {
+    font-weight: 700;
+    font-size: 1rem;
+    word-break: break-word;
+  }
+
+  .badge {
+    display: inline-block;
+    font-size: 0.7rem;
+    padding: 1px 6px;
+    border-radius: 4px;
+    margin-left: 4px;
+    vertical-align: middle;
+  }
+  .badge-attend { background: #e3f2fd; color: var(--info); }
+  .badge-absent { background: #eeeeee; color: #616161; }
+  .badge-pending { background: #fff8e1; color: #f57f17; }
+
+  /* 出欠選択ボタングループ */
+  .attend-group {
+    display: flex;
+    gap: 5px;
+    width: 100%;
+  }
+
+  .attend-btn {
+    flex: 1;
+    padding: 7px 4px;
+    border: 1px solid var(--border);
+    background: #f8f9fa;
+    border-radius: 6px;
+    font-size: 0.8rem;
+    font-weight: 600;
+    color: var(--muted);
+    cursor: pointer;
+    text-align: center;
+    white-space: nowrap;
+  }
+
+  .attend-btn.active-attend {
+    background: #e3f2fd;
+    border-color: var(--info);
+    color: #01579b;
+  }
+  .attend-btn.active-absent {
+    background: #eeeeee;
+    border-color: #757575;
+    color: #424242;
+  }
+  .attend-btn.active-pending {
+    background: #fff8e1;
+    border-color: #fbc02d;
+    color: #e65100;
+  }
+
+  /* 参加費徴収エリア */
+  .fee-area {
+    display: flex;
+    flex-direction: column;
+    gap: 5px;
+    width: 100%;
+  }
+
+  .fee-label {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 6px;
+    background: #f8f9fa;
+    border: 1px solid var(--border);
+    padding: 6px 10px;
+    border-radius: 6px;
+    cursor: pointer;
+    font-size: 0.82rem;
+    user-select: none;
+  }
+
+  .fee-label-left {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    white-space: nowrap;
+  }
+
+  .fee-label input[type="checkbox"] {
+    width: 16px;
+    height: 16px;
+    accent-color: var(--success);
+    cursor: pointer;
+    flex-shrink: 0;
+  }
+
+  .fee-label.paid {
+    background: #e8f5e9;
+    border-color: var(--success);
+    color: var(--success);
+    font-weight: 700;
+  }
+
+  .fee-label.disabled {
+    background: #f5f5f5;
+    color: #9e9e9e;
+    cursor: default;
+  }
+
+  .date-item {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    background: #f1f3f4;
+    padding: 2px 6px;
+    border-radius: 4px;
+    font-size: 0.74rem;
+    color: var(--muted);
+    align-self: flex-start;
+  }
+
+  .date-item input[type="date"] {
+    border: none;
+    background: transparent;
+    font-size: 0.74rem;
+    color: var(--text);
+    font-family: inherit;
+    cursor: pointer;
+  }
+
+  /* モーダル */
+  .modal-backdrop {
+    position: fixed;
+    inset: 0;
+    background: rgba(0,0,0,0.5);
+    display: none;
+    justify-content: center;
+    align-items: center;
+    padding: 14px;
+    z-index: 1000;
+  }
+  .modal-backdrop.open { display: flex; }
+  .modal {
+    background: #fff;
+    border-radius: 12px;
+    max-width: 480px;
+    width: 100%;
+    padding: 18px;
+    box-shadow: 0 4px 20px rgba(0,0,0,0.2);
+  }
+  .modal h2 { font-size: 1.05rem; margin-bottom: 8px; }
+  .modal p { font-size: 0.82rem; color: var(--muted); margin-bottom: 10px; line-height: 1.45; }
+  .modal label {
+    display: block;
+    font-size: 0.78rem;
+    font-weight: 600;
+    color: var(--muted);
+    margin-bottom: 3px;
+  }
+  .modal input {
+    width: 100%;
+    padding: 8px 10px;
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    margin-bottom: 10px;
+    font-size: 0.9rem;
+    font-family: inherit;
+  }
+  .modal-actions { display: flex; justify-content: flex-end; gap: 8px; margin-top: 6px; }
+
+  .data-tools {
+    margin-top: 20px;
+    padding-top: 14px;
+    border-top: 1px solid var(--border);
+    display: flex;
+    justify-content: flex-end;
+    gap: 8px;
+    flex-wrap: wrap;
+  }
+
+  .empty-msg {
+    text-align: center;
+    padding: 32px 14px;
+    color: var(--muted);
+    background: var(--card);
+    border-radius: 10px;
+    font-size: 0.9rem;
+  }
+
+  /* OPPOなどスマホ画面幅向けレイアウト（760px以下） */
+  @media (max-width: 760px) {
+    .header-inner {
+      flex-direction: column;
+      align-items: flex-start;
+      gap: 6px;
+    }
+
+    h1 {
+      font-size: clamp(0.85rem, 4.2vw, 1.02rem);
+      display: block;
+      width: 100%;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .header-controls {
+      width: 100%;
+      justify-content: flex-start;
+    }
+
+    .event-select {
+      max-width: 155px;
+    }
+
+    .event-form-grid {
+      grid-template-columns: 1fr;
+      gap: 8px;
+    }
+
+    .summary-grid {
+      grid-template-columns: 1fr;
+      gap: 6px;
+    }
+    .summary-card {
+      display: flex;
+      flex-direction: column;
+      align-items: flex-start;
+      gap: 2px;
+      padding: 10px 14px;
+      text-align: left;
+    }
+    .summary-label {
+      margin-bottom: 0;
+      font-size: 0.78rem;
+      white-space: normal;
+      line-height: 1.3;
+    }
+    .summary-value {
+      font-size: 1.12rem;
+      white-space: nowrap;
+      text-align: left;
+      width: 100%;
+    }
+
+    .member-card {
+      grid-template-columns: 1fr auto;
+      grid-template-areas:
+        "name del"
+        "attend attend"
+        "fee fee";
+      gap: 8px;
+      padding: 10px;
+    }
+    .member-name {
+      grid-area: name;
+      font-size: 0.96rem;
+    }
+    .del-area {
+      grid-area: del;
+    }
+    .attend-group {
+      grid-area: attend;
+    }
+    .fee-area {
+      grid-area: fee;
+    }
+  }
+</style>
+</head>
+<body>
+
+<header>
+  <div class="header-inner">
+    <h1>🚒 消防団 行事出欠・参加費管理</h1>
+    <div class="header-controls">
+      <select id="eventSelect" class="event-select" onchange="changeEvent()"></select>
+      <button class="btn-header" onclick="openNewEventModal()">＋ 新規行事</button>
+      <button id="driveAuthBtn" class="btn-header" onclick="handleDriveAuth()" style="display:none;">☁️ Drive同期</button>
+      <button class="btn-header" onclick="openSettings()">⚙️ 設定</button>
+    </div>
+  </div>
+</header>
+
+<div id="syncStatusBar" class="sync-bar">クラウド同期: 待機中</div>
+
+<div class="container">
+  <!-- 行事の基本情報（日時・行事名・参加費） -->
+  <div class="event-info-card">
+    <div class="event-info-header">
+      <span class="event-info-title">📋 選択中の行事内容（直接編集可）</span>
+      <button class="btn-del" onclick="deleteCurrentEvent()">この行事を削除</button>
+    </div>
+    <div class="event-form-grid">
+      <div class="form-group">
+        <label for="eventDateInput">日時（カレンダー／手入力）</label>
+        <input type="date" id="eventDateInput" onchange="updateEventMeta()" oninput="updateEventMeta()">
+      </div>
+      <div class="form-group">
+        <label for="eventNameInput">行事の名称</label>
+        <input type="text" id="eventNameInput" placeholder="例：夏季訓練・懇親会" oninput="updateEventMeta()">
+      </div>
+      <div class="form-group">
+        <label for="eventFeeInput">参加費（1人あたり・円）</label>
+        <input type="number" id="eventFeeInput" min="0" step="100" placeholder="例：3000" oninput="updateEventMeta()">
+      </div>
+    </div>
+  </div>
+
+  <!-- 集計サマリー -->
+  <div class="summary-grid">
+    <div class="summary-card">
+      <div class="summary-label">出欠状況（出席 / 欠席 / 未定）</div>
+      <div class="summary-value val-attend" id="attendSummary">0名 / 0名 / 0名</div>
+    </div>
+    <div class="summary-card">
+      <div class="summary-label">参加費 徴収済み合計</div>
+      <div class="summary-value val-collected" id="feeCollectedSummary">0 円（0名）</div>
+    </div>
+    <div class="summary-card">
+      <div class="summary-label">参加費 未収残高（出席者分）</div>
+      <div class="summary-value val-unpaid" id="feeUnpaidSummary">0 円（0名）</div>
+    </div>
+  </div>
+
+  <!-- 団員追加 -->
+  <div class="add-box">
+    <input type="text" id="memberNameInput" placeholder="団員名を入力（例：山田 太郎）" onkeypress="if(event.key==='Enter') addMember()">
+    <button class="btn btn-primary" onclick="addMember()">＋ 追加</button>
+  </div>
+
+  <!-- 絞り込みフィルター & 検索 -->
+  <div class="filter-bar">
+    <div class="filter-tabs">
+      <button class="filter-btn active" data-filter="all" onclick="setFilter('all')">全員</button>
+      <button class="filter-btn" data-filter="attend" onclick="setFilter('attend')">出席</button>
+      <button class="filter-btn" data-filter="unpaid" onclick="setFilter('unpaid')">出席(未収)</button>
+      <button class="filter-btn" data-filter="absent" onclick="setFilter('absent')">欠席</button>
+      <button class="filter-btn" data-filter="pending" onclick="setFilter('pending')">未定</button>
+    </div>
+    <input type="text" id="searchInput" class="search-input" placeholder="🔍 名前で検索..." oninput="render()">
+  </div>
+
+  <!-- 団員一覧 -->
+  <div id="memberList" class="member-list"></div>
+
+  <!-- バックアップ・復元 -->
+  <div class="data-tools">
+    <button class="btn btn-outline" onclick="exportData()">📥 JSON保存</button>
+    <button class="btn btn-outline" onclick="document.getElementById('importFile').click()">📤 JSON復元</button>
+    <input type="file" id="importFile" accept=".json" style="display:none" onchange="importData(event)">
+  </div>
+</div>
+
+<!-- 新規行事追加モーダル -->
+<div id="newEventModal" class="modal-backdrop">
+  <div class="modal">
+    <h2>📅 新しい行事の作成</h2>
+    <p>行事の日時・名称・参加費を入力してください（後から変更もできます）。</p>
+    <label for="newEventDate">日時（カレンダーから選択 または 手入力）</label>
+    <input type="date" id="newEventDate">
+    <label for="newEventName">行事の名称</label>
+    <input type="text" id="newEventName" placeholder="例：年末夜警 慰労会" onkeypress="if(event.key==='Enter') createNewEvent()">
+    <label for="newEventFee">参加費（円）※無料の場合は 0</label>
+    <input type="number" id="newEventFee" min="0" step="100" value="3000" onkeypress="if(event.key==='Enter') createNewEvent()">
+    <div class="modal-actions">
+      <button class="btn btn-outline" onclick="closeNewEventModal()">キャンセル</button>
+      <button class="btn btn-primary" onclick="createNewEvent()">作成して切り替え</button>
+    </div>
+  </div>
+</div>
+
+<!-- Google Drive 設定モーダル -->
+<div id="settingsModal" class="modal-backdrop">
+  <div class="modal">
+    <h2>☁️ Google Drive 自動同期設定</h2>
+    <p>
+      PCとスマホでリアルタイムにデータを共有したい場合は、Google Cloud Consoleで取得した OAuth 2.0 クライアントID を入力してください。<br>
+      （※未設定でもブラウザ内に自動保存されます）
+    </p>
+    <input type="text" id="clientIdInput" placeholder="例: 123456789-xxxx.apps.googleusercontent.com">
+    <div class="modal-actions">
+      <button class="btn btn-outline" onclick="closeSettings()">閉じる</button>
+      <button class="btn btn-primary" onclick="saveSettings()">保存して反映</button>
+    </div>
+  </div>
+</div>
+
+<script>
+  const STORAGE_KEY = 'fire_brigade_events_v1';
+  const CLIENT_ID_KEY = 'fire_brigade_gdrive_client_id';
+  const DRIVE_FILE_NAME = 'fire_brigade_events_data.json';
+  const SCOPES = 'https://www.googleapis.com/auth/drive.file';
+
+  let currentFilter = 'all';
+  let store = loadStore();
+
+  // Google Drive 同期用変数
+  let tokenClient = null;
+  let accessToken = null;
+  let driveFileId = null;
+
+  function getTodayStr() {
+    const d = new Date();
+    const yyyy = d.getFullYear();
+    const mm = String(d.getMonth() + 1).padStart(2, '0');
+    const dd = String(d.getDate()).padStart(2, '0');
+    return `${yyyy}-${mm}-${dd}`;
+  }
+
+  function createDefaultEvent(dateStr = getTodayStr(), name = '定例行事', fee = 3000, members = []) {
+    return {
+      id: 'ev_' + Date.now() + '_' + Math.floor(Math.random() * 1000),
+      date: dateStr,
+      name: name,
+      fee: Number(fee) || 0,
+      members: members
+    };
+  }
+
+  function loadStore() {
+    const raw = localStorage.getItem(STORAGE_KEY);
+    if (raw) {
+      try {
+        const parsed = JSON.parse(raw);
+        if (parsed && Array.isArray(parsed.events) && parsed.events.length > 0) {
+          return parsed;
+        }
+      } catch (e) {
+        console.error(e);
+      }
+    }
+    const initialEvent = createDefaultEvent(getTodayStr(), '定例行事', 3000, []);
+    return {
+      currentEventId: initialEvent.id,
+      events: [initialEvent],
+      _updatedAt: Date.now()
+    };
+  }
+
+  function saveStore(skipCloud = false) {
+    store._updatedAt = Date.now();
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(store));
+    if (!skipCloud && accessToken) {
+      syncToDrive();
+    }
+  }
+
+  function getCurrentEvent() {
+    let ev = store.events.find(e => e.id === store.currentEventId);
+    if (!ev) {
+      if (store.events.length === 0) {
+        ev = createDefaultEvent(getTodayStr(), '定例行事', 3000, []);
+        store.events.push(ev);
+      } else {
+        ev = store.events[0];
+      }
+      store.currentEventId = ev.id;
+    }
+    return ev;
+  }
+
+  function initEventSelect() {
+    const select = document.getElementById('eventSelect');
+    select.innerHTML = '';
+
+    store.events.forEach(ev => {
+      const opt = document.createElement('option');
+      opt.value = ev.id;
+      const datePrefix = ev.date ? `${ev.date} ` : '';
+      const title = ev.name || '（名称未設定）';
+      opt.textContent = `${datePrefix}${title}`;
+      select.appendChild(opt);
+    });
+
+    const currentEv = getCurrentEvent();
+    select.value = currentEv.id;
+    syncEventFormInputs();
+  }
+
+  function syncEventFormInputs() {
+    const ev = getCurrentEvent();
+    document.getElementById('eventDateInput').value = ev.date || '';
+    document.getElementById('eventNameInput').value = ev.name || '';
+    document.getElementById('eventFeeInput').value = ev.fee !== undefined ? ev.fee : 0;
+  }
+
+  function changeEvent() {
+    store.currentEventId = document.getElementById('eventSelect').value;
+    syncEventFormInputs();
+    saveStore();
+    render();
+  }
+
+  function updateEventMeta() {
+    const ev = getCurrentEvent();
+    ev.date = document.getElementById('eventDateInput').value;
+    ev.name = document.getElementById('eventNameInput').value;
+    const feeVal = Number(document.getElementById('eventFeeInput').value);
+    ev.fee = Number.isNaN(feeVal) || feeVal < 0 ? 0 : feeVal;
+
+    // プルダウンの表示ラベルも即時更新
+    const select = document.getElementById('eventSelect');
+    const opt = Array.from(select.options).find(o => o.value === ev.id);
+    if (opt) {
+      const datePrefix = ev.date ? `${ev.date} ` : '';
+      const title = ev.name.trim() || '（名称未設定）';
+      opt.textContent = `${datePrefix}${title}`;
+    }
+
+    saveStore();
+    render();
+  }
+
+  function openNewEventModal() {
+    document.getElementById('newEventDate').value = getTodayStr();
+    document.getElementById('newEventName').value = '';
+    document.getElementById('newEventFee').value = '3000';
+    document.getElementById('newEventModal').classList.add('open');
+    document.getElementById('newEventName').focus();
+  }
+
+  function closeNewEventModal() {
+    document.getElementById('newEventModal').classList.remove('open');
+  }
+
+  function createNewEvent() {
+    const dateVal = document.getElementById('newEventDate').value;
+    const nameVal = document.getElementById('newEventName').value.trim() || '新規行事';
+    const feeVal = Math.max(0, Number(document.getElementById('newEventFee').value) || 0);
+
+    const prevEv = getCurrentEvent();
+    let inheritedMembers = [];
+    if (prevEv && prevEv.members.length > 0) {
+      if (confirm(`現在の行事の団員名簿（${prevEv.members.length}名）を「未定・未収」の状態で引き継ぎますか？`)) {
+        inheritedMembers = prevEv.members.map(m => ({
+          id: Date.now() + Math.random(),
+          name: m.name,
+          status: 'pending',
+          paid: false,
+          paidDate: ''
+        }));
+      }
+    }
+
+    const newEv = createDefaultEvent(dateVal, nameVal, feeVal, inheritedMembers);
+    store.events.unshift(newEv);
+    store.currentEventId = newEv.id;
+
+    closeNewEventModal();
+    saveStore();
+    initEventSelect();
+    render();
+  }
+
+  function deleteCurrentEvent() {
+    const ev = getCurrentEvent();
+    const label = ev.name || 'この行事';
+    if (!confirm(`「${label}」のデータ（出欠・参加費記録）を削除しますか？`)) return;
+
+    store.events = store.events.filter(e => e.id !== ev.id);
+    if (store.events.length === 0) {
+      const fallback = createDefaultEvent(getTodayStr(), '定例行事', 3000, []);
+      store.events.push(fallback);
+    }
+    store.currentEventId = store.events[0].id;
+    saveStore();
+    initEventSelect();
+    render();
+  }
+
+  function setFilter(filterType) {
+    currentFilter = filterType;
+    document.querySelectorAll('.filter-btn').forEach(btn => {
+      btn.classList.toggle('active', btn.dataset.filter === filterType);
+    });
+    render();
+  }
+
+  function addMember() {
+    const input = document.getElementById('memberNameInput');
+    const name = input.value.trim();
+    if (!name) return;
+
+    const ev = getCurrentEvent();
+    ev.members.push({
+      id: Date.now() + Math.random(),
+      name: name,
+      status: 'pending', // 'attend' | 'absent' | 'pending'
+      paid: false,
+      paidDate: ''
+    });
+
+    input.value = '';
+    saveStore();
+    render();
+  }
+
+  function deleteMember(id) {
+    const ev = getCurrentEvent();
+    const target = ev.members.find(m => m.id === id);
+    if (!target) return;
+
+    if (confirm(`「${target.name}」さんをこの行事から削除しますか？`)) {
+      ev.members = ev.members.filter(m => m.id !== id);
+      saveStore();
+      render();
+    }
+  }
+
+  function setAttendance(id, status) {
+    const ev = getCurrentEvent();
+    const m = ev.members.find(item => item.id === id);
+    if (!m) return;
+
+    m.status = status;
+    // 欠席に切り替えた場合は誤徴収防止のため未収に戻す
+    if (status === 'absent') {
+      m.paid = false;
+      m.paidDate = '';
+    }
+    saveStore();
+    render();
+  }
+
+  function togglePaid(id) {
+    const ev = getCurrentEvent();
+    const m = ev.members.find(item => item.id === id);
+    if (!m) return;
+
+    m.paid = !m.paid;
+    if (m.paid) {
+      // 徴収済みにしたら自動的に「出席」扱いにして徴収日をセット
+      if (m.status !== 'attend') m.status = 'attend';
+      m.paidDate = m.paidDate || getTodayStr();
+    } else {
+      m.paidDate = '';
+    }
+    saveStore();
+    render();
+  }
+
+  function updatePaidDate(id, newDate) {
+    const ev = getCurrentEvent();
+    const m = ev.members.find(item => item.id === id);
+    if (!m) return;
+    m.paidDate = newDate;
+    saveStore();
+  }
+
+  function render() {
+    const ev = getCurrentEvent();
+    const members = ev.members || [];
+    const fee = Number(ev.fee) || 0;
+    const listEl = document.getElementById('memberList');
+    const keyword = document.getElementById('searchInput').value.trim().toLowerCase();
+
+    let attendCount = 0;
+    let absentCount = 0;
+    let pendingCount = 0;
+    let paidCount = 0;
+    let unpaidAttendCount = 0;
+
+    members.forEach(m => {
+      if (m.status === 'attend') {
+        attendCount++;
+        if (m.paid) {
+          paidCount++;
+        } else {
+          unpaidAttendCount++;
+        }
+      } else if (m.status === 'absent') {
+        absentCount++;
+      } else {
+        pendingCount++;
+        if (m.paid) paidCount++;
+      }
+    });
+
+    const filtered = members.filter(m => {
+      if (currentFilter === 'attend' && m.status !== 'attend') return false;
+      if (currentFilter === 'unpaid' && !(m.status === 'attend' && !m.paid)) return false;
+      if (currentFilter === 'absent' && m.status !== 'absent') return false;
+      if (currentFilter === 'pending' && m.status !== 'pending') return false;
+      if (keyword && !m.name.toLowerCase().includes(keyword)) return false;
+      return true;
+    });
+
+    if (members.length === 0) {
+      listEl.innerHTML = `<div class="empty-msg">団員が登録されていません。<br>上の入力欄から団員を追加してください。</div>`;
+    } else if (filtered.length === 0) {
+      listEl.innerHTML = `<div class="empty-msg">条件に一致する団員がいません。</div>`;
+    } else {
+      listEl.innerHTML = filtered.map(m => {
+        let cardClass = 'st-pending';
+        let badgeHtml = '<span class="badge badge-pending">未定</span>';
+
+        if (m.status === 'attend') {
+          cardClass = m.paid ? 'st-attend-paid' : 'st-attend-unpaid';
+          badgeHtml = '<span class="badge badge-attend">出席</span>';
+        } else if (m.status === 'absent') {
+          cardClass = 'st-absent';
+          badgeHtml = '<span class="badge badge-absent">欠席</span>';
+        }
+
+        const isAbsent = m.status === 'absent';
+        let feeHtml = '';
+
+        if (fee === 0) {
+          feeHtml = `<div class="fee-label disabled"><span>参加費なし（0円）</span></div>`;
+        } else if (isAbsent) {
+          feeHtml = `<div class="fee-label disabled"><span>欠席のため徴収対象外</span></div>`;
+        } else {
+          feeHtml = `
+            <label class="fee-label ${m.paid ? 'paid' : ''}">
+              <span class="fee-label-left">
+                <input type="checkbox" ${m.paid ? 'checked' : ''} onchange="togglePaid(${m.id})">
+                ${m.paid ? '徴収済み' : '参加費 未収'}
+              </span>
+              <span>${fee.toLocaleString()} 円</span>
+            </label>
+          `;
+          if (m.paid) {
+            feeHtml += `
+              <label class="date-item">
+                徴収日: <input type="date" value="${m.paidDate || ''}" onchange="updatePaidDate(${m.id}, this.value)">
+              </label>
+            `;
+          }
+        }
+
+        return `
+          <div class="member-card ${cardClass}">
+            <div class="member-name">${escapeHtml(m.name)} ${badgeHtml}</div>
+            <div class="attend-group">
+              <button type="button" class="attend-btn ${m.status === 'attend' ? 'active-attend' : ''}" onclick="setAttendance(${m.id}, 'attend')">出席</button>
+              <button type="button" class="attend-btn ${m.status === 'absent' ? 'active-absent' : ''}" onclick="setAttendance(${m.id}, 'absent')">欠席</button>
+              <button type="button" class="attend-btn ${m.status === 'pending' ? 'active-pending' : ''}" onclick="setAttendance(${m.id}, 'pending')">未定</button>
+            </div>
+            <div class="fee-area">
+              ${feeHtml}
+            </div>
+            <div class="del-area">
+              <button class="btn-del" onclick="deleteMember(${m.id})">削除</button>
+            </div>
+          </div>
+        `;
+      }).join('');
+    }
+
+    const collectedTotal = paidCount * fee;
+    const unpaidTotal = unpaidAttendCount * fee;
+
+    document.getElementById('attendSummary').textContent = `${attendCount}名 / ${absentCount}名 / ${pendingCount}名`;
+    document.getElementById('feeCollectedSummary').textContent = `${collectedTotal.toLocaleString()} 円（${paidCount}名）`;
+    document.getElementById('feeUnpaidSummary').textContent = `${unpaidTotal.toLocaleString()} 円（${unpaidAttendCount}名）`;
+  }
+
+  function escapeHtml(str) {
+    return str.replace(/[&<>"']/g, m => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#039;' }[m]));
+  }
+
+  /* ===== JSON エクスポート / インポート ===== */
+  function exportData() {
+    const blob = new Blob([JSON.stringify(store, null, 2)], { type: 'application/json' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = `消防団行事出欠データ_${getTodayStr()}.json`;
+    a.click();
+    URL.revokeObjectURL(url);
+  }
+
+  function importData(event) {
+    const file = event.target.files[0];
+    if (!file) return;
+    const reader = new FileReader();
+    reader.onload = function(e) {
+      try {
+        const imported = JSON.parse(e.target.result);
+        if (imported && Array.isArray(imported.events) && confirm('現在のデータを上書きして復元しますか？')) {
+          store = imported;
+          saveStore();
+          initEventSelect();
+          render();
+          alert('データを復元しました。');
+        }
+      } catch (err) {
+        alert('ファイルの読み込みに失敗しました。');
+      }
+      event.target.value = '';
+    };
+    reader.readAsText(file);
+  }
+
+  /* ===== Google Drive 同期設定 & API連携 ===== */
+  function openSettings() {
+    document.getElementById('clientIdInput').value = localStorage.getItem(CLIENT_ID_KEY) || '';
+    document.getElementById('settingsModal').classList.add('open');
+  }
+
+  function closeSettings() {
+    document.getElementById('settingsModal').classList.remove('open');
+  }
+
+  function saveSettings() {
+    const cid = document.getElementById('clientIdInput').value.trim();
+    if (cid) {
+      localStorage.setItem(CLIENT_ID_KEY, cid);
+    } else {
+      localStorage.removeItem(CLIENT_ID_KEY);
+    }
+    closeSettings();
+    initGoogleDrive();
+  }
+
+  function setSyncStatus(msg, show = true) {
+    const bar = document.getElementById('syncStatusBar');
+    bar.textContent = msg;
+    bar.classList.toggle('visible', show);
+  }
+
+  function initGoogleDrive() {
+    const cid = localStorage.getItem(CLIENT_ID_KEY);
+    const authBtn = document.getElementById('driveAuthBtn');
+    if (!cid) {
+      authBtn.style.display = 'none';
+      setSyncStatus('', false);
+      return;
+    }
+    authBtn.style.display = 'inline-block';
+
+    if (window.google && google.accounts && google.accounts.oauth2) {
+      tokenClient = google.accounts.oauth2.initTokenClient({
+        client_id: cid,
+        scope: SCOPES,
+        callback: async (resp) => {
+          if (resp.error) {
+            setSyncStatus('⚠️ Google認証エラー: ' + resp.error);
+            return;
+          }
+          accessToken = resp.access_token;
+          authBtn.textContent = '🔄 再同期';
+          authBtn.classList.add('btn-sync-active');
+          await loadFromDrive();
+        }
+      });
+    }
+  }
+
+  function handleDriveAuth() {
+    if (!tokenClient) {
+      initGoogleDrive();
+    }
+    if (tokenClient) {
+      tokenClient.requestAccessToken({ prompt: accessToken ? '' : 'consent' });
+    } else {
+      alert('Google APIスクリプトの読み込み中です。数秒後にもう一度お試しください。');
+    }
+  }
+
+  async function loadFromDrive() {
+    if (!accessToken) return;
+    setSyncStatus('☁️ Google Drive から最新データを確認中...');
+    try {
+      const q = encodeURIComponent(`name='${DRIVE_FILE_NAME}' and trashed=false`);
+      const res = await fetch(`https://www.googleapis.com/drive/v3/files?q=${q}&fields=files(id,name)`, {
+        headers: { Authorization: `Bearer ${accessToken}` }
+      });
+      const data = await res.json();
+      if (data.files && data.files.length > 0) {
+        driveFileId = data.files[0].id;
+        const fileRes = await fetch(`https://www.googleapis.com/drive/v3/files/${driveFileId}?alt=media`, {
+          headers: { Authorization: `Bearer ${accessToken}` }
+        });
+        const cloudData = await fileRes.json();
+
+        if ((cloudData._updatedAt || 0) > (store._updatedAt || 0)) {
+          store = cloudData;
+          saveStore(true);
+          initEventSelect();
+          render();
+          setSyncStatus(`✅ Google Drive から最新データを読み込みました (${new Date().toLocaleTimeString()})`);
+        } else {
+          await syncToDrive();
+        }
+      } else {
+        await syncToDrive();
+      }
+    } catch (e) {
+      console.error(e);
+      setSyncStatus('⚠️ クラウド読み込みに失敗しました');
+    }
+  }
+
+  async function syncToDrive() {
+    if (!accessToken) return;
+    setSyncStatus('☁️ Google Drive へ保存中...');
+    try {
+      const metadata = { name: DRIVE_FILE_NAME, mimeType: 'application/json' };
+      const boundary = '-------314159265358979323846';
+      const body =
+        `--${boundary}\r\nContent-Type: application/json; charset=UTF-8\r\n\r\n` +
+        JSON.stringify(metadata) +
+        `\r\n--${boundary}\r\nContent-Type: application/json\r\n\r\n` +
+        JSON.stringify(store) +
+        `\r\n--${boundary}--`;
+
+      const url = driveFileId
+        ? `https://www.googleapis.com/upload/drive/v3/files/${driveFileId}?uploadType=multipart`
+        : 'https://www.googleapis.com/upload/drive/v3/files?uploadType=multipart';
+      const method = driveFileId ? 'PATCH' : 'POST';
+
+      const res = await fetch(url, {
+        method: method,
+        headers: {
+          Authorization: `Bearer ${accessToken}`,
+          'Content-Type': `multipart/related; boundary="${boundary}"`
+        },
+        body: body
+      });
+      const result = await res.json();
+      if (result.id) driveFileId = result.id;
+      setSyncStatus(`✅ Google Drive と同期完了 (${new Date().toLocaleTimeString()})`);
+    } catch (e) {
+      console.error(e);
+      setSyncStatus('⚠️ クラウド保存に失敗しました');
+    }
+  }
+
+  // 初期化
+  window.addEventListener('load', () => {
+    initEventSelect();
+    initGoogleDrive();
+    render();
+  });
+</script>
+</body>
+</html>
