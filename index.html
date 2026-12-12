@@ -814,7 +814,7 @@
   const CLIENT_ID_KEY = 'fire_brigade_gdrive_client_id';
   const DRIVE_FILE_NAME = 'fire_brigade_events_data.json';
   const SCOPES = 'https://www.googleapis.com/auth/drive.file';
-  const DEFAULT_GUEST_GIFT = 5000;
+  const DEFAULT_GUEST_GIFT = 0;
 
   let currentFilter = 'all';
   let store = loadStore();
@@ -1047,7 +1047,7 @@
       // 来賓は参加費ではなく寸志として計上するため、参加費の未収・徴収済みを解除
       m.paid = false;
       m.paidDate = '';
-      if (!m.gift || Number(m.gift) <= 0) {
+      if (m.gift === undefined || m.gift === null || Number(m.gift) < 0) {
         m.gift = DEFAULT_GUEST_GIFT;
       }
     }
