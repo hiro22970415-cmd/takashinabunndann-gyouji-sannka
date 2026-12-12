@@ -19,6 +19,8 @@
     --success: #2e7d32;
     --warning: #ed6c02;
     --info: #0288d1;
+    --guest: #6a1b9a;
+    --gift: #b26a00;
   }
 
   * {
@@ -174,31 +176,31 @@
     border-color: var(--primary);
   }
 
-  /* サマリーカード */
+  /* サマリーカード（4項目） */
   .summary-grid {
     display: grid;
-    grid-template-columns: repeat(3, 1fr);
-    gap: 10px;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 8px;
     margin-bottom: 12px;
   }
 
   .summary-card {
     background: var(--card);
-    padding: 12px;
+    padding: 10px 12px;
     border-radius: 10px;
     box-shadow: 0 1px 3px rgba(0,0,0,0.08);
     text-align: center;
   }
 
   .summary-label {
-    font-size: 0.78rem;
+    font-size: 0.74rem;
     color: var(--muted);
     margin-bottom: 3px;
     white-space: nowrap;
   }
 
   .summary-value {
-    font-size: 1.15rem;
+    font-size: 1.05rem;
     font-weight: 700;
     white-space: nowrap;
   }
@@ -206,8 +208,9 @@
   .val-attend { color: var(--info); }
   .val-collected { color: var(--success); }
   .val-unpaid { color: var(--primary); }
+  .val-gift { color: var(--gift); }
 
-  /* 団員追加フォーム */
+  /* 団員・来賓追加フォーム */
   .add-box {
     background: var(--card);
     padding: 10px;
@@ -215,8 +218,19 @@
     box-shadow: 0 1px 3px rgba(0,0,0,0.08);
     margin-bottom: 12px;
     display: flex;
-    gap: 8px;
+    gap: 6px;
     width: 100%;
+  }
+
+  .role-select {
+    padding: 9px 8px;
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    font-size: 0.88rem;
+    font-weight: 700;
+    background: #f8f9fa;
+    color: var(--text);
+    flex-shrink: 0;
   }
 
   .add-box input {
@@ -240,7 +254,7 @@
 
   .filter-tabs {
     display: flex;
-    gap: 5px;
+    gap: 4px;
     flex-wrap: wrap;
     width: 100%;
   }
@@ -251,7 +265,7 @@
     border: 1px solid var(--border);
     background: #fff;
     border-radius: 16px;
-    font-size: 0.76rem;
+    font-size: 0.74rem;
     cursor: pointer;
     color: var(--muted);
     font-weight: 600;
@@ -291,7 +305,7 @@
   .btn-del { background: transparent; color: #888; border: 1px solid #ddd; padding: 3px 8px; font-size: 0.75rem; border-radius: 6px; cursor: pointer; }
   .btn-del:hover { background: #ffebee; color: var(--primary); border-color: var(--primary); }
 
-  /* 団員リスト */
+  /* メンバーリスト */
   .member-list {
     display: flex;
     flex-direction: column;
@@ -304,7 +318,7 @@
     padding: 12px;
     box-shadow: 0 1px 3px rgba(0,0,0,0.08);
     display: grid;
-    grid-template-columns: 1.3fr 2.1fr 1.6fr auto;
+    grid-template-columns: 1.4fr 1.8fr 2.2fr auto;
     align-items: center;
     gap: 10px;
     border-left: 4px solid #ccc;
@@ -313,13 +327,46 @@
 
   .member-card.st-attend-paid { border-left-color: var(--success); }
   .member-card.st-attend-unpaid { border-left-color: var(--warning); }
-  .member-card.st-absent { border-left-color: #9e9e9e; opacity: 0.82; }
+  .member-card.st-absent { border-left-color: #9e9e9e; opacity: 0.85; }
   .member-card.st-pending { border-left-color: var(--info); }
+  .member-card.is-guest { border-left-color: var(--guest); }
+
+  .member-name-block {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+  }
 
   .member-name {
     font-weight: 700;
     font-size: 1rem;
     word-break: break-word;
+  }
+
+  .role-toggle-group {
+    display: inline-flex;
+    gap: 4px;
+  }
+
+  .role-chip {
+    padding: 2px 7px;
+    border-radius: 4px;
+    border: 1px solid var(--border);
+    background: #f8f9fa;
+    font-size: 0.7rem;
+    font-weight: 600;
+    color: var(--muted);
+    cursor: pointer;
+  }
+  .role-chip.active-member {
+    background: #eceff1;
+    border-color: #607d8b;
+    color: #263238;
+  }
+  .role-chip.active-guest {
+    background: #f3e5f5;
+    border-color: var(--guest);
+    color: var(--guest);
   }
 
   .badge {
@@ -333,6 +380,7 @@
   .badge-attend { background: #e3f2fd; color: var(--info); }
   .badge-absent { background: #eeeeee; color: #616161; }
   .badge-pending { background: #fff8e1; color: #f57f17; }
+  .badge-guest { background: #f3e5f5; color: var(--guest); }
 
   /* 出欠選択ボタングループ */
   .attend-group {
@@ -371,11 +419,11 @@
     color: #e65100;
   }
 
-  /* 参加費徴収エリア */
-  .fee-area {
+  /* 参加費＆寸志エリア */
+  .money-area {
     display: flex;
     flex-direction: column;
-    gap: 5px;
+    gap: 6px;
     width: 100%;
   }
 
@@ -389,7 +437,7 @@
     padding: 6px 10px;
     border-radius: 6px;
     cursor: pointer;
-    font-size: 0.82rem;
+    font-size: 0.8rem;
     user-select: none;
   }
 
@@ -417,8 +465,57 @@
 
   .fee-label.disabled {
     background: #f5f5f5;
-    color: #9e9e9e;
+    color: #757575;
     cursor: default;
+  }
+
+  /* 寸志入力ボックス */
+  .gift-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 6px;
+    background: #fffbf2;
+    border: 1px solid #ffe0b2;
+    padding: 5px 8px;
+    border-radius: 6px;
+    font-size: 0.78rem;
+  }
+
+  .gift-row.has-gift,
+  .gift-row.guest-gift {
+    background: #fff3e0;
+    border-color: #ffb74d;
+    font-weight: 700;
+  }
+
+  .gift-label {
+    color: var(--gift);
+    font-weight: 700;
+    white-space: nowrap;
+  }
+
+  .gift-input-wrap {
+    display: flex;
+    align-items: center;
+    gap: 3px;
+  }
+
+  .gift-input {
+    width: 96px;
+    padding: 4px 6px;
+    border: 1px solid #ffcc80;
+    border-radius: 4px;
+    font-size: 0.84rem;
+    text-align: right;
+    background: #fff;
+    font-family: inherit;
+    font-weight: 700;
+  }
+
+  .gift-input:focus {
+    outline: none;
+    border-color: var(--gift);
   }
 
   .date-item {
@@ -551,7 +648,7 @@
       line-height: 1.3;
     }
     .summary-value {
-      font-size: 1.12rem;
+      font-size: 1.1rem;
       white-space: nowrap;
       text-align: left;
       width: 100%;
@@ -562,12 +659,14 @@
       grid-template-areas:
         "name del"
         "attend attend"
-        "fee fee";
+        "money money";
       gap: 8px;
       padding: 10px;
     }
-    .member-name {
+    .member-name-block {
       grid-area: name;
+    }
+    .member-name {
       font-size: 0.96rem;
     }
     .del-area {
@@ -576,8 +675,8 @@
     .attend-group {
       grid-area: attend;
     }
-    .fee-area {
-      grid-area: fee;
+    .money-area {
+      grid-area: money;
     }
   }
 </style>
@@ -615,7 +714,7 @@
         <input type="text" id="eventNameInput" placeholder="例：夏季訓練・懇親会" oninput="updateEventMeta()">
       </div>
       <div class="form-group">
-        <label for="eventFeeInput">参加費（1人あたり・円）</label>
+        <label for="eventFeeInput">参加費（団員1人あたり・円）</label>
         <input type="number" id="eventFeeInput" min="0" step="100" placeholder="例：3000" oninput="updateEventMeta()">
       </div>
     </div>
@@ -624,7 +723,7 @@
   <!-- 集計サマリー -->
   <div class="summary-grid">
     <div class="summary-card">
-      <div class="summary-label">出欠状況（出席 / 欠席 / 未定）</div>
+      <div class="summary-label">出欠（出席 / 欠席 / 未定）</div>
       <div class="summary-value val-attend" id="attendSummary">0名 / 0名 / 0名</div>
     </div>
     <div class="summary-card">
@@ -632,14 +731,22 @@
       <div class="summary-value val-collected" id="feeCollectedSummary">0 円（0名）</div>
     </div>
     <div class="summary-card">
-      <div class="summary-label">参加費 未収残高（出席者分）</div>
+      <div class="summary-label">参加費 未収残高（団員出席分）</div>
       <div class="summary-value val-unpaid" id="feeUnpaidSummary">0 円（0名）</div>
+    </div>
+    <div class="summary-card">
+      <div class="summary-label">寸志 合計</div>
+      <div class="summary-value val-gift" id="giftTotalSummary">0 円（0件）</div>
     </div>
   </div>
 
-  <!-- 団員追加 -->
+  <!-- 団員・来賓追加 -->
   <div class="add-box">
-    <input type="text" id="memberNameInput" placeholder="団員名を入力（例：山田 太郎）" onkeypress="if(event.key==='Enter') addMember()">
+    <select id="memberRoleSelect" class="role-select" aria-label="区分">
+      <option value="member">団員</option>
+      <option value="guest">来賓</option>
+    </select>
+    <input type="text" id="memberNameInput" placeholder="氏名を入力（例：山田 太郎）" onkeypress="if(event.key==='Enter') addMember()">
     <button class="btn btn-primary" onclick="addMember()">＋ 追加</button>
   </div>
 
@@ -648,14 +755,16 @@
     <div class="filter-tabs">
       <button class="filter-btn active" data-filter="all" onclick="setFilter('all')">全員</button>
       <button class="filter-btn" data-filter="attend" onclick="setFilter('attend')">出席</button>
-      <button class="filter-btn" data-filter="unpaid" onclick="setFilter('unpaid')">出席(未収)</button>
+      <button class="filter-btn" data-filter="unpaid" onclick="setFilter('unpaid')">未収</button>
+      <button class="filter-btn" data-filter="guest" onclick="setFilter('guest')">来賓</button>
+      <button class="filter-btn" data-filter="gift" onclick="setFilter('gift')">寸志</button>
       <button class="filter-btn" data-filter="absent" onclick="setFilter('absent')">欠席</button>
       <button class="filter-btn" data-filter="pending" onclick="setFilter('pending')">未定</button>
     </div>
     <input type="text" id="searchInput" class="search-input" placeholder="🔍 名前で検索..." oninput="render()">
   </div>
 
-  <!-- 団員一覧 -->
+  <!-- メンバー一覧 -->
   <div id="memberList" class="member-list"></div>
 
   <!-- バックアップ・復元 -->
@@ -705,6 +814,7 @@
   const CLIENT_ID_KEY = 'fire_brigade_gdrive_client_id';
   const DRIVE_FILE_NAME = 'fire_brigade_events_data.json';
   const SCOPES = 'https://www.googleapis.com/auth/drive.file';
+  const DEFAULT_GUEST_GIFT = 5000;
 
   let currentFilter = 'all';
   let store = loadStore();
@@ -813,7 +923,6 @@
     const feeVal = Number(document.getElementById('eventFeeInput').value);
     ev.fee = Number.isNaN(feeVal) || feeVal < 0 ? 0 : feeVal;
 
-    // プルダウンの表示ラベルも即時更新
     const select = document.getElementById('eventSelect');
     const opt = Array.from(select.options).find(o => o.value === ev.id);
     if (opt) {
@@ -846,13 +955,15 @@
     const prevEv = getCurrentEvent();
     let inheritedMembers = [];
     if (prevEv && prevEv.members.length > 0) {
-      if (confirm(`現在の行事の団員名簿（${prevEv.members.length}名）を「未定・未収」の状態で引き継ぎますか？`)) {
+      if (confirm(`現在の行事の名簿（${prevEv.members.length}名・団員/来賓区分含む）を「未定・未収」の状態で引き継ぎますか？`)) {
         inheritedMembers = prevEv.members.map(m => ({
           id: Date.now() + Math.random(),
           name: m.name,
+          role: m.role || 'member',
           status: 'pending',
           paid: false,
-          paidDate: ''
+          paidDate: '',
+          gift: 0
         }));
       }
     }
@@ -870,7 +981,7 @@
   function deleteCurrentEvent() {
     const ev = getCurrentEvent();
     const label = ev.name || 'この行事';
-    if (!confirm(`「${label}」のデータ（出欠・参加費記録）を削除しますか？`)) return;
+    if (!confirm(`「${label}」のデータ（出欠・参加費・寸志記録）を削除しますか？`)) return;
 
     store.events = store.events.filter(e => e.id !== ev.id);
     if (store.events.length === 0) {
@@ -893,16 +1004,20 @@
 
   function addMember() {
     const input = document.getElementById('memberNameInput');
+    const roleSelect = document.getElementById('memberRoleSelect');
     const name = input.value.trim();
     if (!name) return;
 
+    const role = roleSelect.value || 'member';
     const ev = getCurrentEvent();
     ev.members.push({
       id: Date.now() + Math.random(),
       name: name,
+      role: role, // 'member' | 'guest'
       status: 'pending', // 'attend' | 'absent' | 'pending'
       paid: false,
-      paidDate: ''
+      paidDate: '',
+      gift: role === 'guest' ? DEFAULT_GUEST_GIFT : 0
     });
 
     input.value = '';
@@ -922,13 +1037,30 @@
     }
   }
 
+  function setRole(id, newRole) {
+    const ev = getCurrentEvent();
+    const m = ev.members.find(item => item.id === id);
+    if (!m) return;
+
+    m.role = newRole;
+    if (newRole === 'guest') {
+      // 来賓は参加費ではなく寸志として計上するため、参加費の未収・徴収済みを解除
+      m.paid = false;
+      m.paidDate = '';
+      if (!m.gift || Number(m.gift) <= 0) {
+        m.gift = DEFAULT_GUEST_GIFT;
+      }
+    }
+    saveStore();
+    render();
+  }
+
   function setAttendance(id, status) {
     const ev = getCurrentEvent();
     const m = ev.members.find(item => item.id === id);
     if (!m) return;
 
     m.status = status;
-    // 欠席に切り替えた場合は誤徴収防止のため未収に戻す
     if (status === 'absent') {
       m.paid = false;
       m.paidDate = '';
@@ -940,11 +1072,10 @@
   function togglePaid(id) {
     const ev = getCurrentEvent();
     const m = ev.members.find(item => item.id === id);
-    if (!m) return;
+    if (!m || m.role === 'guest') return;
 
     m.paid = !m.paid;
     if (m.paid) {
-      // 徴収済みにしたら自動的に「出席」扱いにして徴収日をセット
       if (m.status !== 'attend') m.status = 'attend';
       m.paidDate = m.paidDate || getTodayStr();
     } else {
@@ -962,23 +1093,49 @@
     saveStore();
   }
 
-  function render() {
+  function updateGift(id, valStr) {
+    const ev = getCurrentEvent();
+    const m = ev.members.find(item => item.id === id);
+    if (!m) return;
+
+    const num = Number(valStr);
+    m.gift = Number.isNaN(num) || num < 0 ? 0 : Math.floor(num);
+    saveStore();
+    updateSummaryOnly();
+
+    const row = document.getElementById(`gift-row-${id}`);
+    if (row) {
+      row.classList.toggle('has-gift', m.gift > 0);
+    }
+  }
+
+  function updateSummaryOnly() {
     const ev = getCurrentEvent();
     const members = ev.members || [];
     const fee = Number(ev.fee) || 0;
-    const listEl = document.getElementById('memberList');
-    const keyword = document.getElementById('searchInput').value.trim().toLowerCase();
 
     let attendCount = 0;
+    let guestAttendCount = 0;
     let absentCount = 0;
     let pendingCount = 0;
     let paidCount = 0;
     let unpaidAttendCount = 0;
+    let giftTotal = 0;
+    let giftCount = 0;
 
     members.forEach(m => {
+      const isGuest = m.role === 'guest';
+      const giftVal = Number(m.gift) || 0;
+      if (giftVal > 0) {
+        giftTotal += giftVal;
+        giftCount++;
+      }
+
       if (m.status === 'attend') {
         attendCount++;
-        if (m.paid) {
+        if (isGuest) {
+          guestAttendCount++;
+        } else if (m.paid) {
           paidCount++;
         } else {
           unpaidAttendCount++;
@@ -987,13 +1144,34 @@
         absentCount++;
       } else {
         pendingCount++;
-        if (m.paid) paidCount++;
+        if (!isGuest && m.paid) paidCount++;
       }
     });
 
+    const collectedTotal = paidCount * fee;
+    const unpaidTotal = unpaidAttendCount * fee;
+
+    const guestNote = guestAttendCount > 0 ? ` (来賓${guestAttendCount}名)` : '';
+    document.getElementById('attendSummary').textContent = `${attendCount}名${guestNote} / ${absentCount}名 / ${pendingCount}名`;
+    document.getElementById('feeCollectedSummary').textContent = `${collectedTotal.toLocaleString()} 円（${paidCount}名）`;
+    document.getElementById('feeUnpaidSummary').textContent = `${unpaidTotal.toLocaleString()} 円（${unpaidAttendCount}名）`;
+    document.getElementById('giftTotalSummary').textContent = `${giftTotal.toLocaleString()} 円（${giftCount}件）`;
+  }
+
+  function render() {
+    const ev = getCurrentEvent();
+    const members = ev.members || [];
+    const fee = Number(ev.fee) || 0;
+    const listEl = document.getElementById('memberList');
+    const keyword = document.getElementById('searchInput').value.trim().toLowerCase();
+
     const filtered = members.filter(m => {
+      const isGuest = m.role === 'guest';
+      const giftVal = Number(m.gift) || 0;
       if (currentFilter === 'attend' && m.status !== 'attend') return false;
-      if (currentFilter === 'unpaid' && !(m.status === 'attend' && !m.paid)) return false;
+      if (currentFilter === 'unpaid' && !(!isGuest && m.status === 'attend' && !m.paid)) return false;
+      if (currentFilter === 'guest' && !isGuest) return false;
+      if (currentFilter === 'gift' && giftVal <= 0) return false;
       if (currentFilter === 'absent' && m.status !== 'absent') return false;
       if (currentFilter === 'pending' && m.status !== 'pending') return false;
       if (keyword && !m.name.toLowerCase().includes(keyword)) return false;
@@ -1001,58 +1179,85 @@
     });
 
     if (members.length === 0) {
-      listEl.innerHTML = `<div class="empty-msg">団員が登録されていません。<br>上の入力欄から団員を追加してください。</div>`;
+      listEl.innerHTML = `<div class="empty-msg">団員・来賓が登録されていません。<br>上の入力欄から追加してください。</div>`;
     } else if (filtered.length === 0) {
-      listEl.innerHTML = `<div class="empty-msg">条件に一致する団員がいません。</div>`;
+      listEl.innerHTML = `<div class="empty-msg">条件に一致する人がいません。</div>`;
     } else {
       listEl.innerHTML = filtered.map(m => {
+        const isGuest = m.role === 'guest';
+        const giftVal = Number(m.gift) || 0;
+
         let cardClass = 'st-pending';
         let badgeHtml = '<span class="badge badge-pending">未定</span>';
 
         if (m.status === 'attend') {
-          cardClass = m.paid ? 'st-attend-paid' : 'st-attend-unpaid';
+          cardClass = (isGuest || m.paid) ? 'st-attend-paid' : 'st-attend-unpaid';
           badgeHtml = '<span class="badge badge-attend">出席</span>';
         } else if (m.status === 'absent') {
           cardClass = 'st-absent';
           badgeHtml = '<span class="badge badge-absent">欠席</span>';
         }
 
+        if (isGuest) {
+          cardClass += ' is-guest';
+          badgeHtml += '<span class="badge badge-guest">来賓</span>';
+        }
+
         const isAbsent = m.status === 'absent';
         let feeHtml = '';
 
-        if (fee === 0) {
-          feeHtml = `<div class="fee-label disabled"><span>参加費なし（0円）</span></div>`;
-        } else if (isAbsent) {
-          feeHtml = `<div class="fee-label disabled"><span>欠席のため徴収対象外</span></div>`;
-        } else {
-          feeHtml = `
-            <label class="fee-label ${m.paid ? 'paid' : ''}">
-              <span class="fee-label-left">
-                <input type="checkbox" ${m.paid ? 'checked' : ''} onchange="togglePaid(${m.id})">
-                ${m.paid ? '徴収済み' : '参加費 未収'}
-              </span>
-              <span>${fee.toLocaleString()} 円</span>
-            </label>
-          `;
-          if (m.paid) {
-            feeHtml += `
-              <label class="date-item">
-                徴収日: <input type="date" value="${m.paidDate || ''}" onchange="updatePaidDate(${m.id}, this.value)">
+        if (!isGuest) {
+          if (fee === 0) {
+            feeHtml = `<div class="fee-label disabled"><span>参加費なし（0円）</span></div>`;
+          } else if (isAbsent) {
+            feeHtml = `<div class="fee-label disabled"><span>欠席のため参加費対象外</span></div>`;
+          } else {
+            feeHtml = `
+              <label class="fee-label ${m.paid ? 'paid' : ''}">
+                <span class="fee-label-left">
+                  <input type="checkbox" ${m.paid ? 'checked' : ''} onchange="togglePaid(${m.id})">
+                  ${m.paid ? '参加費 徴収済' : '参加費 未収'}
+                </span>
+                <span>${fee.toLocaleString()} 円</span>
               </label>
             `;
+            if (m.paid) {
+              feeHtml += `
+                <label class="date-item">
+                  徴収日: <input type="date" value="${m.paidDate || ''}" onchange="updatePaidDate(${m.id}, this.value)">
+                </label>
+              `;
+            }
           }
         }
 
+        const giftInputValue = giftVal > 0 ? giftVal : '';
+        const giftTitle = isGuest ? '🎁 寸志（来賓計上）' : '🎁 寸志';
+        const giftRowClass = isGuest ? 'guest-gift' : (giftVal > 0 ? 'has-gift' : '');
+
         return `
           <div class="member-card ${cardClass}">
-            <div class="member-name">${escapeHtml(m.name)} ${badgeHtml}</div>
+            <div class="member-name-block">
+              <div class="member-name">${escapeHtml(m.name)} ${badgeHtml}</div>
+              <div class="role-toggle-group">
+                <button type="button" class="role-chip ${!isGuest ? 'active-member' : ''}" onclick="setRole(${m.id}, 'member')">団員</button>
+                <button type="button" class="role-chip ${isGuest ? 'active-guest' : ''}" onclick="setRole(${m.id}, 'guest')">来賓</button>
+              </div>
+            </div>
             <div class="attend-group">
               <button type="button" class="attend-btn ${m.status === 'attend' ? 'active-attend' : ''}" onclick="setAttendance(${m.id}, 'attend')">出席</button>
               <button type="button" class="attend-btn ${m.status === 'absent' ? 'active-absent' : ''}" onclick="setAttendance(${m.id}, 'absent')">欠席</button>
               <button type="button" class="attend-btn ${m.status === 'pending' ? 'active-pending' : ''}" onclick="setAttendance(${m.id}, 'pending')">未定</button>
             </div>
-            <div class="fee-area">
+            <div class="money-area">
               ${feeHtml}
+              <div id="gift-row-${m.id}" class="gift-row ${giftRowClass}">
+                <span class="gift-label">${giftTitle}</span>
+                <div class="gift-input-wrap">
+                  <input type="number" class="gift-input" min="0" step="1000" placeholder="0" value="${giftInputValue}" oninput="updateGift(${m.id}, this.value)">
+                  <span>円</span>
+                </div>
+              </div>
             </div>
             <div class="del-area">
               <button class="btn-del" onclick="deleteMember(${m.id})">削除</button>
@@ -1062,12 +1267,7 @@
       }).join('');
     }
 
-    const collectedTotal = paidCount * fee;
-    const unpaidTotal = unpaidAttendCount * fee;
-
-    document.getElementById('attendSummary').textContent = `${attendCount}名 / ${absentCount}名 / ${pendingCount}名`;
-    document.getElementById('feeCollectedSummary').textContent = `${collectedTotal.toLocaleString()} 円（${paidCount}名）`;
-    document.getElementById('feeUnpaidSummary').textContent = `${unpaidTotal.toLocaleString()} 円（${unpaidAttendCount}名）`;
+    updateSummaryOnly();
   }
 
   function escapeHtml(str) {
