@@ -21,6 +21,7 @@
     --info: #0288d1;
     --guest: #6a1b9a;
     --gift: #b26a00;
+    --total: #1565c0;
   }
 
   * {
@@ -176,10 +177,10 @@
     border-color: var(--primary);
   }
 
-  /* サマリーカード（4項目） */
+  /* サマリーカード（6項目：PCは上段4・下段2） */
   .summary-grid {
     display: grid;
-    grid-template-columns: repeat(4, 1fr);
+    grid-template-columns: repeat(12, 1fr);
     gap: 8px;
     margin-bottom: 12px;
   }
@@ -190,6 +191,16 @@
     border-radius: 10px;
     box-shadow: 0 1px 3px rgba(0,0,0,0.08);
     text-align: center;
+    grid-column: span 3;
+  }
+
+  .summary-card.span-half {
+    grid-column: span 6;
+  }
+
+  .summary-card.highlight-total {
+    border: 1px solid #90caf9;
+    background: #f4f9ff;
   }
 
   .summary-label {
@@ -208,7 +219,9 @@
   .val-attend { color: var(--info); }
   .val-collected { color: var(--success); }
   .val-unpaid { color: var(--primary); }
+  .val-total { color: var(--total); }
   .val-gift { color: var(--gift); }
+  .val-guest-gift { color: var(--guest); }
 
   /* 団員・来賓追加フォーム */
   .add-box {
@@ -267,8 +280,8 @@
   }
 
   .filter-btn {
-    flex: 1;
-    padding: 6px 4px;
+    flex: 1 1 auto;
+    padding: 6px 6px;
     border: 1px solid var(--border);
     background: #fff;
     border-radius: 16px;
@@ -461,7 +474,7 @@
     color: #e65100;
   }
 
-  /* 参加費＆寸志エリア */
+  /* 参加費＆寸志・御厚志エリア */
   .money-area {
     display: flex;
     flex-direction: column;
@@ -511,7 +524,7 @@
     cursor: default;
   }
 
-  /* 寸志入力ボックス */
+  /* 寸志・御厚志入力ボックス */
   .gift-row {
     display: flex;
     align-items: center;
@@ -524,10 +537,15 @@
     font-size: 0.78rem;
   }
 
-  .gift-row.has-gift,
-  .gift-row.guest-gift {
+  .gift-row.has-gift {
     background: #fff3e0;
     border-color: #ffb74d;
+    font-weight: 700;
+  }
+
+  .gift-row.guest-gift {
+    background: #f8f0fc;
+    border-color: #ce93d8;
     font-weight: 700;
   }
 
@@ -535,6 +553,10 @@
     color: var(--gift);
     font-weight: 700;
     white-space: nowrap;
+  }
+
+  .gift-row.guest-gift .gift-label {
+    color: var(--guest);
   }
 
   .gift-input-wrap {
@@ -555,9 +577,17 @@
     font-weight: 700;
   }
 
+  .gift-row.guest-gift .gift-input {
+    border-color: #ce93d8;
+  }
+
   .gift-input:focus {
     outline: none;
     border-color: var(--gift);
+  }
+
+  .gift-row.guest-gift .gift-input:focus {
+    border-color: var(--guest);
   }
 
   .date-item {
@@ -679,7 +709,9 @@
       grid-template-columns: 1fr;
       gap: 6px;
     }
-    .summary-card {
+    .summary-card,
+    .summary-card.span-half {
+      grid-column: span 1;
       display: flex;
       flex-direction: column;
       align-items: flex-start;
@@ -784,9 +816,17 @@
       <div class="summary-label">参加費 未収残高（団員出席分）</div>
       <div class="summary-value val-unpaid" id="feeUnpaidSummary">0 円（0名）</div>
     </div>
-    <div class="summary-card">
-      <div class="summary-label">寸志 合計</div>
-      <div class="summary-value val-gift" id="giftTotalSummary">0 円（0件）</div>
+    <div class="summary-card highlight-total">
+      <div class="summary-label">💰 入金総合計</div>
+      <div class="summary-value val-total" id="incomeTotalSummary">0 円</div>
+    </div>
+    <div class="summary-card span-half">
+      <div class="summary-label">🎁 寸志 合計（団員）</div>
+      <div class="summary-value val-gift" id="memberGiftSummary">0 円（0件）</div>
+    </div>
+    <div class="summary-card span-half">
+      <div class="summary-label">🎁 御厚志 合計（来賓）</div>
+      <div class="summary-value val-guest-gift" id="guestGiftSummary">0 円（0件）</div>
     </div>
   </div>
 
@@ -809,6 +849,7 @@
       <button class="filter-btn" data-filter="unpaid" onclick="setFilter('unpaid')">未収</button>
       <button class="filter-btn" data-filter="guest" onclick="setFilter('guest')">来賓</button>
       <button class="filter-btn" data-filter="gift" onclick="setFilter('gift')">寸志</button>
+      <button class="filter-btn" data-filter="guest_gift" onclick="setFilter('guest_gift')">御厚志</button>
       <button class="filter-btn" data-filter="absent" onclick="setFilter('absent')">欠席</button>
       <button class="filter-btn" data-filter="pending" onclick="setFilter('pending')">未定</button>
     </div>
@@ -1043,7 +1084,7 @@
   function deleteCurrentEvent() {
     const ev = getCurrentEvent();
     const label = ev.name || 'この行事';
-    if (!confirm(`「${label}」のデータ（出欠・参加費・寸志記録）を削除しますか？`)) return;
+    if (!confirm(`「${label}」のデータ（出欠・参加費・寸志/御厚志記録）を削除しますか？`)) return;
 
     store.events = store.events.filter(e => e.id !== ev.id);
     if (store.events.length === 0) {
@@ -1207,15 +1248,22 @@
     let pendingCount = 0;
     let paidCount = 0;
     let unpaidAttendCount = 0;
-    let giftTotal = 0;
-    let giftCount = 0;
+    let memberGiftTotal = 0;
+    let memberGiftCount = 0;
+    let guestGiftTotal = 0;
+    let guestGiftCount = 0;
 
     members.forEach(m => {
       const isGuest = m.role === 'guest';
       const giftVal = Number(m.gift) || 0;
       if (giftVal > 0) {
-        giftTotal += giftVal;
-        giftCount++;
+        if (isGuest) {
+          guestGiftTotal += giftVal;
+          guestGiftCount++;
+        } else {
+          memberGiftTotal += giftVal;
+          memberGiftCount++;
+        }
       }
 
       if (m.status === 'attend') {
@@ -1237,12 +1285,15 @@
 
     const collectedTotal = paidCount * fee;
     const unpaidTotal = unpaidAttendCount * fee;
+    const incomeTotal = collectedTotal + memberGiftTotal + guestGiftTotal;
 
     const guestNote = guestAttendCount > 0 ? ` (来賓${guestAttendCount}名)` : '';
     document.getElementById('attendSummary').textContent = `${attendCount}名${guestNote} / ${absentCount}名 / ${pendingCount}名`;
     document.getElementById('feeCollectedSummary').textContent = `${collectedTotal.toLocaleString()} 円（${paidCount}名）`;
     document.getElementById('feeUnpaidSummary').textContent = `${unpaidTotal.toLocaleString()} 円（${unpaidAttendCount}名）`;
-    document.getElementById('giftTotalSummary').textContent = `${giftTotal.toLocaleString()} 円（${giftCount}件）`;
+    document.getElementById('incomeTotalSummary').textContent = `${incomeTotal.toLocaleString()} 円`;
+    document.getElementById('memberGiftSummary').textContent = `${memberGiftTotal.toLocaleString()} 円（${memberGiftCount}件）`;
+    document.getElementById('guestGiftSummary').textContent = `${guestGiftTotal.toLocaleString()} 円（${guestGiftCount}件）`;
   }
 
   function render() {
@@ -1259,7 +1310,8 @@
       if (currentFilter === 'attend' && m.status !== 'attend') return false;
       if (currentFilter === 'unpaid' && !(!isGuest && m.status === 'attend' && !m.paid)) return false;
       if (currentFilter === 'guest' && !isGuest) return false;
-      if (currentFilter === 'gift' && giftVal <= 0) return false;
+      if (currentFilter === 'gift' && !(!isGuest && giftVal > 0)) return false;
+      if (currentFilter === 'guest_gift' && !(isGuest && giftVal > 0)) return false;
       if (currentFilter === 'absent' && m.status !== 'absent') return false;
       if (currentFilter === 'pending' && m.status !== 'pending') return false;
       if (keyword && !m.name.toLowerCase().includes(keyword) && !(isGuest && gTitle.includes(keyword))) return false;
@@ -1328,7 +1380,7 @@
         }
 
         const giftInputValue = giftVal > 0 ? giftVal : '';
-        const giftTitle = isGuest ? '🎁 寸志（来賓計上）' : '🎁 寸志';
+        const giftTitle = isGuest ? '🎁 御厚志' : '🎁 寸志';
         const giftRowClass = isGuest ? 'guest-gift' : (giftVal > 0 ? 'has-gift' : '');
 
         return `
