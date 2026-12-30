@@ -324,8 +324,8 @@
   .btn-outline { background: #fff; border: 1px solid var(--border); color: var(--text); font-size: 0.82rem; padding: 6px 10px; }
   .btn-del { background: transparent; color: #888; border: 1px solid #ddd; padding: 3px 8px; font-size: 0.75rem; border-radius: 6px; cursor: pointer; white-space: nowrap; }
   .btn-del:hover { background: #ffebee; color: var(--primary); border-color: var(--primary); }
-  .btn-edit { background: #fff; color: var(--info); border: 1px solid #90caf9; padding: 3px 8px; font-size: 0.75rem; border-radius: 6px; cursor: pointer; white-space: nowrap; }
-  .btn-edit:hover { background: #e3f2fd; }
+  .btn-edit { background: #fff; color: var(--guest); border: 1px solid #ce93d8; padding: 3px 8px; font-size: 0.75rem; border-radius: 6px; cursor: pointer; white-space: nowrap; }
+  .btn-edit:hover { background: #f3e5f5; }
 
   /* メンバーリスト */
   .member-list {
@@ -880,19 +880,19 @@
   </div>
 </div>
 
-<!-- メンバー編集モーダル -->
+<!-- 来賓編集モーダル（来賓専用） -->
 <div id="editMemberModal" class="modal-backdrop">
   <div class="modal">
-    <h2>✏️ 登録内容の編集</h2>
-    <p>氏名・区分（団員/来賓）・肩書を変更できます。</p>
+    <h2>✏️ 来賓情報の編集</h2>
+    <p>来賓の氏名・肩書・区分を変更できます。</p>
     <label for="editMemberRole">区分</label>
     <select id="editMemberRole" onchange="toggleEditGuestTitle()">
-      <option value="member">団員</option>
       <option value="guest">来賓</option>
+      <option value="member">団員</option>
     </select>
     <label for="editMemberName">氏名</label>
     <input type="text" id="editMemberName" placeholder="例：山田 太郎" onkeypress="if(event.key==='Enter') saveMemberEdit()">
-    <div id="editGuestTitleWrap" style="display:none;">
+    <div id="editGuestTitleWrap">
       <label for="editGuestTitle">肩書（来賓）</label>
       <input type="text" id="editGuestTitle" placeholder="例：〇〇市議会議員" onkeypress="if(event.key==='Enter') saveMemberEdit()">
     </div>
@@ -1180,14 +1180,14 @@
     render();
   }
 
-  /* ===== 登録内容（名前・区分・肩書）の編集モーダル ===== */
+  /* ===== 来賓情報の編集モーダル（来賓のみ対象） ===== */
   function openEditMemberModal(id) {
     const ev = getCurrentEvent();
     const m = ev.members.find(item => item.id === id);
-    if (!m) return;
+    if (!m || m.role !== 'guest') return;
 
     editingMemberId = id;
-    document.getElementById('editMemberRole').value = m.role || 'member';
+    document.getElementById('editMemberRole').value = 'guest';
     document.getElementById('editMemberName').value = m.name || '';
     document.getElementById('editGuestTitle').value = m.guestTitle || '';
     toggleEditGuestTitle();
@@ -1220,7 +1220,7 @@
       return;
     }
 
-    const newRole = document.getElementById('editMemberRole').value || 'member';
+    const newRole = document.getElementById('editMemberRole').value || 'guest';
     m.name = newName;
     m.role = newRole;
 
@@ -1477,6 +1477,9 @@
         const giftInputValue = giftVal > 0 ? giftVal : '';
         const giftTitle = isGuest ? '🎁 御厚志' : '🎁 寸志';
         const giftRowClass = isGuest ? 'guest-gift' : (giftVal > 0 ? 'has-gift' : '');
+        const editBtnHtml = isGuest
+          ? `<button type="button" class="btn-edit" onclick="openEditMemberModal(${m.id})">編集</button>`
+          : '';
 
         return `
           <div class="member-card ${cardClass}">
@@ -1504,7 +1507,7 @@
               </div>
             </div>
             <div class="del-area">
-              <button type="button" class="btn-edit" onclick="openEditMemberModal(${m.id})">編集</button>
+              ${editBtnHtml}
               <button type="button" class="btn-del" onclick="deleteMember(${m.id})">削除</button>
             </div>
           </div>
