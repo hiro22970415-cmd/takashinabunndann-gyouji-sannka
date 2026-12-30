@@ -322,8 +322,10 @@
   .btn:hover { opacity: 0.85; }
   .btn-primary { background: var(--primary); color: #fff; }
   .btn-outline { background: #fff; border: 1px solid var(--border); color: var(--text); font-size: 0.82rem; padding: 6px 10px; }
-  .btn-del { background: transparent; color: #888; border: 1px solid #ddd; padding: 3px 8px; font-size: 0.75rem; border-radius: 6px; cursor: pointer; }
+  .btn-del { background: transparent; color: #888; border: 1px solid #ddd; padding: 3px 8px; font-size: 0.75rem; border-radius: 6px; cursor: pointer; white-space: nowrap; }
   .btn-del:hover { background: #ffebee; color: var(--primary); border-color: var(--primary); }
+  .btn-edit { background: #fff; color: var(--info); border: 1px solid #90caf9; padding: 3px 8px; font-size: 0.75rem; border-radius: 6px; cursor: pointer; white-space: nowrap; }
+  .btn-edit:hover { background: #e3f2fd; }
 
   /* メンバーリスト */
   .member-list {
@@ -611,6 +613,13 @@
     cursor: pointer;
   }
 
+  .del-area {
+    display: flex;
+    flex-direction: column;
+    gap: 5px;
+    align-items: flex-end;
+  }
+
   /* モーダル */
   .modal-backdrop {
     position: fixed;
@@ -640,7 +649,8 @@
     color: var(--muted);
     margin-bottom: 3px;
   }
-  .modal input {
+  .modal input,
+  .modal select {
     width: 100%;
     padding: 8px 10px;
     border: 1px solid var(--border);
@@ -648,6 +658,7 @@
     margin-bottom: 10px;
     font-size: 0.9rem;
     font-family: inherit;
+    background: #fff;
   }
   .modal-actions { display: flex; justify-content: flex-end; gap: 8px; margin-top: 6px; }
 
@@ -749,6 +760,8 @@
     }
     .del-area {
       grid-area: del;
+      flex-direction: row;
+      align-items: flex-start;
     }
     .attend-group {
       grid-area: attend;
@@ -867,6 +880,29 @@
   </div>
 </div>
 
+<!-- メンバー編集モーダル -->
+<div id="editMemberModal" class="modal-backdrop">
+  <div class="modal">
+    <h2>✏️ 登録内容の編集</h2>
+    <p>氏名・区分（団員/来賓）・肩書を変更できます。</p>
+    <label for="editMemberRole">区分</label>
+    <select id="editMemberRole" onchange="toggleEditGuestTitle()">
+      <option value="member">団員</option>
+      <option value="guest">来賓</option>
+    </select>
+    <label for="editMemberName">氏名</label>
+    <input type="text" id="editMemberName" placeholder="例：山田 太郎" onkeypress="if(event.key==='Enter') saveMemberEdit()">
+    <div id="editGuestTitleWrap" style="display:none;">
+      <label for="editGuestTitle">肩書（来賓）</label>
+      <input type="text" id="editGuestTitle" placeholder="例：〇〇市議会議員" onkeypress="if(event.key==='Enter') saveMemberEdit()">
+    </div>
+    <div class="modal-actions">
+      <button class="btn btn-outline" onclick="closeEditMemberModal()">キャンセル</button>
+      <button class="btn btn-primary" onclick="saveMemberEdit()">変更を保存</button>
+    </div>
+  </div>
+</div>
+
 <!-- 新規行事追加モーダル -->
 <div id="newEventModal" class="modal-backdrop">
   <div class="modal">
@@ -911,6 +947,7 @@
   const DEFAULT_GUEST_GIFT = 0;
 
   let currentFilter = 'all';
+  let editingMemberId = null;
   let store = loadStore();
 
   // Google Drive 同期用変数
@@ -1139,6 +1176,64 @@
 
     nameInput.value = '';
     titleInput.value = '';
+    saveStore();
+    render();
+  }
+
+  /* ===== 登録内容（名前・区分・肩書）の編集モーダル ===== */
+  function openEditMemberModal(id) {
+    const ev = getCurrentEvent();
+    const m = ev.members.find(item => item.id === id);
+    if (!m) return;
+
+    editingMemberId = id;
+    document.getElementById('editMemberRole').value = m.role || 'member';
+    document.getElementById('editMemberName').value = m.name || '';
+    document.getElementById('editGuestTitle').value = m.guestTitle || '';
+    toggleEditGuestTitle();
+    document.getElementById('editMemberModal').classList.add('open');
+    document.getElementById('editMemberName').focus();
+  }
+
+  function toggleEditGuestTitle() {
+    const role = document.getElementById('editMemberRole').value;
+    document.getElementById('editGuestTitleWrap').style.display = role === 'guest' ? 'block' : 'none';
+  }
+
+  function closeEditMemberModal() {
+    editingMemberId = null;
+    document.getElementById('editMemberModal').classList.remove('open');
+  }
+
+  function saveMemberEdit() {
+    if (editingMemberId === null) return;
+    const ev = getCurrentEvent();
+    const m = ev.members.find(item => item.id === editingMemberId);
+    if (!m) {
+      closeEditMemberModal();
+      return;
+    }
+
+    const newName = document.getElementById('editMemberName').value.trim();
+    if (!newName) {
+      alert('氏名を入力してください。');
+      return;
+    }
+
+    const newRole = document.getElementById('editMemberRole').value || 'member';
+    m.name = newName;
+    m.role = newRole;
+
+    if (newRole === 'guest') {
+      m.guestTitle = document.getElementById('editGuestTitle').value.trim();
+      m.paid = false;
+      m.paidDate = '';
+      if (m.gift === undefined || m.gift === null || Number(m.gift) < 0) {
+        m.gift = DEFAULT_GUEST_GIFT;
+      }
+    }
+
+    closeEditMemberModal();
     saveStore();
     render();
   }
@@ -1409,7 +1504,8 @@
               </div>
             </div>
             <div class="del-area">
-              <button class="btn-del" onclick="deleteMember(${m.id})">削除</button>
+              <button type="button" class="btn-edit" onclick="openEditMemberModal(${m.id})">編集</button>
+              <button type="button" class="btn-del" onclick="deleteMember(${m.id})">削除</button>
             </div>
           </div>
         `;
